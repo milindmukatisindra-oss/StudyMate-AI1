@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Settings – StudyMate-AI{% endblock %}
+
+{% block header %}
+  <h2>Settings & Profile</h2>
+  <p>Manage your personal profile, memory privacy preferences, and AI connection status.</p>
+{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+  <section class="card">
+    <div class="card-header">
+      <div class="card-title">Update Personal Profile</div>
+    </div>
+    <form method="POST" action="{{ url_for('settings_page') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+      <div class="form-row">
+        <div class="form-group">
+          <label for="name">Full Name</label>
+          <input class="form-control" id="name" name="name" value="{{ user.name }}" required />
+        </div>
+        <div class="form-group">
+          <label for="age_range">Age Range</label>
+          <select class="form-control" id="age_range" name="age_range">
+            {% for r in ['18-24', '25-34', '35-44', '45-54', '55+'] %}
+              <option value="{{ r }}" {% if user.age_range == r %}selected{% endif %}>{{ r }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="interests">Interests</label>
+        <input class="form-control" id="interests" name="interests" value="{{ user.interests }}" />
+      </div>
+
+      <div class="form-group">
+        <label for="goals">Goals</label>
+        <textarea class="form-control" id="goals" name="goals">{{ user.goals }}</textarea>
+      </div>
+
+      <div class="form-group">
+        <label for="preferences">Assistant Preferences</label>
+        <input class="form-control" id="preferences" name="preferences" value="{{ user.preferences }}" />
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="daily_routine">Daily Routine</label>
+          <input class="form-control" id="daily_routine" name="daily_routine" value="{{ user.daily_routine }}" />
+        </div>
+        <div class="form-group">
+          <label for="available_hours">Available Focus Hours / Day</label>
+          <input class="form-control" id="available_hours" name="available_hours" type="number" step="0.5" min="1" max="14" value="{{ user.available_hours }}" />
+        </div>
+      </div>
+
+      <div class="form-group" style="flex-direction:row;align-items:center;gap:10px;margin-top:8px;">
+        <input type="checkbox" id="allow_auto_memory" name="allow_auto_memory" {% if user.allow_auto_memory %}checked{% endif %} style="width:17px;height:17px;accent-color:var(--purple);" />
+        <label for="allow_auto_memory" style="margin:0;color:var(--text-primary);">
+          Auto-save non-sensitive goals & habits detected in chat
+        </label>
+      </div>
+
+      <button type="submit" class="btn btn-primary" style="margin-top:12px;">Save Changes</button>
+    </form>
+  </section>
+
+  <div class="stack-col">
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">AI Engine Status</div>
+        <span class="badge badge-{{ ai_status.mode }}">
+          {% if ai_status.mode == 'live' %}Live API{% else %}Demo Mode{% endif %}
+        </span>
+      </div>
+      <p style="font-size:0.88rem;color:var(--text-secondary);margin-bottom:12px;">
+        Active provider: <strong>{{ ai_status.provider }}</strong> ({{ ai_status.model }}).
+      </p>
+      <p style="font-size:0.82rem;color:var(--text-muted);">
+        To enable live cloud LLM responses, set <code>OPENAI_API_KEY</code> or <code>GEMINI_API_KEY</code> in your <code>.env</code> file and restart the Flask server. When unset, StudyMate-AI runs in clearly labelled Demo Mode using your real SQLite memories and progress data.
+      </p>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Switch Demo Persona</div>
+      </div>
+      <p style="font-size:0.85rem;color:var(--text-secondary);margin-bottom:12px;">
+        Compare how StudyMate-AI tailors plans and answers across different users:
+      </p>
+      <div class="demo-cards">
+        <a href="{{ url_for('demo_login', persona='alex') }}" class="demo-btn">
+          <strong>Alex Rivera</strong>
+          <span>Developer • Morning sprints</span>
+        </a>
+        <a href="{{ url_for('demo_login', persona='maya') }}" class="demo-btn">
+          <strong>Maya Chen</strong>
+          <span>Med Student • Visual & evening</span>
+        </a>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Data Transparency & Export</div>
+      </div>
+      <p style="font-size:0.84rem;color:var(--text-secondary);margin-bottom:14px;">
+        Download your complete StudyMate-AI SQLite profile, saved memories, tasks, and chat history as JSON.
+      </p>
+      <a href="{{ url_for('api_export') }}" class="btn btn-secondary btn-sm">Export My Data (JSON)</a>
+    </section>
+  </div>
+</div>
+{% endblock %}

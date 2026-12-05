@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+{% block title %}Daily Planner – StudyMate-AI{% endblock %}
+
+{% block header %}
+  <h2>Smart Daily Planner</h2>
+  <p>Personalized schedules built from your goals, available time ({{ user.available_hours }}h), and recent progress.</p>
+{% endblock %}
+
+{% block header_actions %}
+  <input type="date" id="plannerDatePicker" class="form-control" style="width:auto;" value="{{ selected_date }}" />
+  <button type="button" class="btn btn-secondary" id="generateScheduleBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    Generate AI Schedule
+  </button>
+  <button type="button" class="btn btn-primary" id="openAddTaskBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Add Task
+  </button>
+{% endblock %}
+
+{% block content %}
+{% macro render_task(task) %}
+  <div class="task-item {% if task.status == 'completed' %}completed{% endif %}" data-task-id="{{ task.id }}">
+    <div class="task-left">
+      <button type="button" class="task-check js-toggle-task" data-id="{{ task.id }}" data-status="{{ task.status }}" aria-label="Complete task">
+        {% if task.status == 'completed' %}
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+        {% endif %}
+      </button>
+      <div>
+        <div class="task-title">{{ task.title }}</div>
+        {% if task.description %}
+          <p style="font-size:0.81rem;color:var(--text-secondary);margin-top:2px;">{{ task.description }}</p>
+        {% endif %}
+        <div class="task-meta">
+          <span>{{ task.time_slot }}</span>
+          <span>• {{ task.duration_mins }}m</span>
+          <span class="badge badge-{{ task.priority }}">{{ task.priority }}</span>
+          <span class="badge badge-context">{{ task.category }}</span>
+        </div>
+      </div>
+    </div>
+    <div class="task-actions">
+      <button type="button" class="btn btn-ghost btn-sm js-edit-task"
+        data-id="{{ task.id }}"
+        data-title="{{ task.title }}"
+        data-description="{{ task.description }}"
+        data-time="{{ task.time_slot }}"
+        data-duration="{{ task.duration_mins }}"
+        data-priority="{{ task.priority }}"
+        data-category="{{ task.category }}">Edit</button>
+      <button type="button" class="btn btn-ghost btn-sm js-delete-task" data-id="{{ task.id }}" style="color:#fda4af;">Delete</button>
+    </div>
+  </div>
+{% endmacro %}
+
+<section class="planner-summary-grid">
+  <div class="card planner-progress-card">
+    <div>
+      <span class="eyebrow">DAILY MOMENTUM</span>
+      <h3 id="plannerCompletionRate">{{ completion.rate }}% complete</h3>
+      <p><span id="plannerCompletedCount">{{ completion.completed }}</span> completed · <span id="plannerPendingCount">{{ completion.pending }}</span> pending · {{ completion.total }} total</p>
+    </div>
+    <div class="planner-progress-ring" id="plannerCompletionRing" style="--progress: {{ completion.rate }}%;"><span>{{ completion.rate }}%</span></div>
+  </div>
+  <div class="card planner-focus-card">
+    <span class="eyebrow">PERSONALIZED FOCUS</span>
+    <strong>{{ user.available_hours }}h available today</strong>
+    <p>Plan generated from your saved goals, routines, memories, and recent completion trends.</p>
+  </div>
+</section>
+
+<div class="dashboard-grid">
+  <section class="card">
+    <div class="card-header">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Schedule for {{ selected_date }}
+      </div>
+      <span class="badge badge-preference" id="plannerCountBadge">{{ tasks | length }} tasks</span>
+    </div>
+
+    <div id="adaptationBanner" class="flash-banner" style="display:none;"></div>
+
+    <div id="plannerTaskList">
+      {% for period, label in [("morning", "Morning"), ("afternoon", "Afternoon"), ("evening", "Evening")] %}
+        <section class="planner-period">
+          <div class="planner-period-heading">
+            <div><span class="period-dot period-{{ period }}"></span><strong>{{ label }}</strong></div>
+            <span class="period-count">{{ task_groups[period] | length }} task{% if task_groups[period] | length != 1 %}s{% endif %}</span>
+          </div>
+          <div class="task-list">
+            {% for task in task_groups[period] %}
+              {{ render_task(task) }}
+            {% else %}
+              <p class="period-empty">No {{ label | lower }} tasks scheduled.</p>
+            {% endfor %}
+          </div>
+        </section>
+      {% endfor %}
+    </div>
+  </section>
+
+  <div class="stack-col">
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Today's Top Priorities</div>
+      </div>
+      <div class="task-list">
+        {% set high_tasks = tasks | selectattr("priority", "equalto", "high") | list %}
+        {% for t in high_tasks %}
+          <div style="padding:10px 12px;border-radius:10px;background:rgba(139,92,246,0.1);border:1px solid rgba(139,92,246,0.25);">
+            <strong style="font-size:0.88rem;">{{ t.title }}</strong>
+            <div style="font-size:0.76rem;color:var(--text-secondary);">{{ t.time_slot }} • {{ t.status | capitalize }}</div>
+          </div>
+        {% else %}
+          <p style="color:var(--text-secondary);font-size:0.88rem;">Mark important tasks as High priority to spotlight them here.</p>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">Proactive Planner Insights</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        {% for s in insights.suggestions %}
+          <div class="suggestion-item">
+            <h4>{{ s.title }}</h4>
+            <p>{{ s.message }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- Add / Edit Task Modal -->
+<div class="modal-backdrop" id="taskModal">
+  <div class="modal-card">
+    <h3 id="taskModalTitle" style="margin-bottom:16px;">Add Task</h3>
+    <form id="taskForm">
+      <input type="hidden" id="taskIdField" />
+      <div class="form-group">
+        <label for="taskTitleField">Task Title</label>
+        <input id="taskTitleField" class="form-control" placeholder="e.g., Deep work on API module" required />
+      </div>
+      <div class="form-group">
+        <label for="taskDescField">Notes / Description</label>
+        <input id="taskDescField" class="form-control" placeholder="Optional details" />
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="taskTimeField">Time Slot</label>
+          <input id="taskTimeField" class="form-control" value="09:00 AM" required />
+        </div>
+        <div class="form-group">
+          <label for="taskDurationField">Duration (mins)</label>
+          <input id="taskDurationField" class="form-control" type="number" min="5" max="240" value="45" required />
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label for="taskPriorityField">Priority</label>
+          <select id="taskPriorityField" class="form-control">
+            <option value="high">High</option>
+            <option value="medium" selected>Medium</option>
+            <option value="low">Low</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="taskCategoryField">Category</label>
+          <select id="taskCategoryField" class="form-control">
+            <option value="focus">Focus</option>
+            <option value="learning">Learning</option>
+            <option value="health">Health</option>
+            <option value="personal">Personal</option>
+            <option value="routine">Routine</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:8px;">
+        <button type="button" class="btn btn-secondary" id="closeTaskModalBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Task</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.PLANNER_SELECTED_DATE = "{{ selected_date }}";
+</script>
+{% endblock %}

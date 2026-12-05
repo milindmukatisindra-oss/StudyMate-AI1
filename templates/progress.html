@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+{% block title %}Progress Tracker – StudyMate-AI{% endblock %}
+
+{% block header %}
+  <h2>Progress & Adaptive Analytics</h2>
+  <p>Compare current performance against last week and adapt upcoming plans automatically.</p>
+{% endblock %}
+
+{% block header_actions %}
+  <button type="button" class="btn btn-primary" id="adaptTomorrowBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    Adapt Tomorrow's Plan
+  </button>
+{% endblock %}
+
+{% block content %}
+<section class="stats-grid">
+  <div class="card stat-card">
+    <div class="stat-label">This Week Completion</div>
+    <div class="stat-value">{{ stats.this_week.rate }}%</div>
+    <div class="progress-track" style="margin-top:10px;">
+      <div class="progress-fill" style="width:{{ stats.this_week.rate }}%;"></div>
+    </div>
+    <div class="stat-sub">{{ stats.this_week.completed }} of {{ stats.this_week.total }} tasks</div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-label">Previous Week</div>
+    <div class="stat-value">{{ stats.prev_week.rate }}%</div>
+    <div class="stat-sub">{{ stats.prev_week.completed }} of {{ stats.prev_week.total }} tasks</div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-label">Week-over-Week Delta</div>
+    <div class="stat-value" style="color:{% if stats.week_delta >= 0 %}#6ee7b7{% else %}#fda4af{% endif %};">
+      {% if stats.week_delta >= 0 %}+{% endif %}{{ stats.week_delta }}%
+    </div>
+    <div class="stat-sub">Adaptive planner scales difficulty from this trend</div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-label">Completed vs Pending</div>
+    <div class="stat-value">{{ stats.total_completed }} / {{ stats.total_pending }}</div>
+    <div class="stat-sub">Current streak: {{ stats.streak }} day(s)</div>
+  </div>
+</section>
+
+<div id="adaptResultBanner" class="flash-banner success" style="display:none;"></div>
+
+<section class="card goal-progress-section" style="margin-bottom:20px;">
+  <div class="card-header">
+    <div>
+      <div class="card-title">Goal Progress</div>
+      <p class="section-subtitle">Measured from planner tasks linked to your saved goals.</p>
+    </div>
+    <span class="badge badge-preference">Evidence-based</span>
+  </div>
+  {% if stats.goal_progress %}
+    <div class="goal-progress-grid">
+      {% for goal in stats.goal_progress %}
+        <article class="goal-progress-card">
+          <div class="goal-progress-heading">
+            <strong>{{ goal.goal }}</strong>
+            {% if goal.has_evidence %}
+              <span>{{ goal.rate }}%</span>
+            {% else %}
+              <span class="goal-unmeasured">Not measured</span>
+            {% endif %}
+          </div>
+          {% if goal.has_evidence %}
+            <div class="progress-track"><div class="progress-fill" style="width:{{ goal.rate }}%;"></div></div>
+            <p>{{ goal.completed }} of {{ goal.total }} linked tasks completed</p>
+            {% if goal.linked_tasks %}<small>Tracking: {{ goal.linked_tasks | join(', ') }}</small>{% endif %}
+          {% else %}
+            <p>Add a planner task with wording related to this goal to start measuring progress.</p>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="section-subtitle">Add a goal in Profile Setup to see task-based goal progress here.</p>
+  {% endif %}
+</section>
+
+<section class="card task-outcomes-section" style="margin-bottom:20px;">
+  <div class="card-header">
+    <div class="card-title">Today’s Task Outcomes</div>
+    <span class="badge badge-context">{{ stats.today.rate }}% complete</span>
+  </div>
+  <div class="grid-2">
+    <div>
+      <h4 class="outcome-heading completed-heading">Completed</h4>
+      {% for task in today_tasks if task.status == 'completed' %}
+        <div class="outcome-task"><span class="outcome-check">✓</span><span>{{ task.title }}</span></div>
+      {% else %}
+        <p class="section-subtitle">No completed tasks yet today.</p>
+      {% endfor %}
+    </div>
+    <div>
+      <h4 class="outcome-heading pending-heading">Still Open</h4>
+      {% for task in today_tasks if task.status == 'pending' %}
+        <div class="outcome-task"><span class="outcome-dot"></span><span>{{ task.title }}</span></div>
+      {% else %}
+        <p class="section-subtitle">Everything scheduled today is complete.</p>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<div class="grid-3" style="margin-bottom:20px;">
+  <section class="card">
+    <div class="card-header">
+      <div class="card-title">7-Day Task Completion</div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="weeklyProgressChart"></canvas>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div class="card-title">Week-over-Week Comparison</div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="weekComparisonChart"></canvas>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="card-header">
+      <div class="card-title">Tasks by Category</div>
+    </div>
+    <div class="chart-wrap">
+      <canvas id="categoryBreakdownChart"></canvas>
+    </div>
+  </section>
+</div>
+
+<section class="card" style="margin-bottom:20px;">
+  <div class="card-header">
+    <div class="card-title">Achievements & Milestones</div>
+    <span class="badge badge-habit">{{ stats.achievements | selectattr("unlocked") | list | length }} / {{ stats.achievements | length }} Unlocked</span>
+  </div>
+  <div class="achievement-grid">
+    {% for ach in stats.achievements %}
+      <div class="achievement-card {% if ach.unlocked %}unlocked{% else %}locked{% endif %}">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <strong style="font-size:0.94rem;">{{ ach.title }}</strong>
+          <span class="badge {% if ach.unlocked %}badge-habit{% else %}badge-context{% endif %}">
+            {% if ach.unlocked %}Unlocked{% else %}Locked{% endif %}
+          </span>
+        </div>
+        <p style="font-size:0.82rem;color:var(--text-secondary);">{{ ach.desc }}</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div class="card-title">Adaptive Coaching Recommendations</div>
+  </div>
+  <div class="grid-2">
+    {% for item in insights.suggestions %}
+      <div class="suggestion-item">
+        <h4>{{ item.title }}</h4>
+        <p>{{ item.message }}</p>
+      </div>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.PERSONA_DAILY_SERIES = {{ stats.daily_series | tojson }};
+  window.PERSONA_STATS = {{ stats | tojson }};
+  window.TOMORROW_ISO = "{{ tomorrow_iso }}";
+</script>
+{% endblock %}

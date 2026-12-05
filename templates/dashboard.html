@@ -1,0 +1,229 @@
+{% extends "base.html" %}
+{% block title %}Dashboard – StudyMate-AI{% endblock %}
+
+{% block header %}
+  <h2>Welcome back, {{ user.name.split()[0] }}!</h2>
+  <p>{{ insights.motivation }}</p>
+{% endblock %}
+
+{% block header_actions %}
+  <button type="button" class="btn btn-secondary" id="dashGeneratePlanBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    Smart Plan Today
+  </button>
+  <a href="{{ url_for('chat_page') }}" class="btn btn-primary">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    Ask StudyMate-AI
+  </a>
+{% endblock %}
+
+{% block content %}
+<section class="stats-grid">
+  <div class="card stat-card">
+    <div class="stat-top">
+      <div class="stat-label">Today's Completion</div>
+      <span class="stat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+      </span>
+    </div>
+    <div class="stat-value" id="statTodayRate">{{ stats.today.rate }}%</div>
+    <div class="progress-track" style="margin-top:10px;">
+      <div class="progress-fill" id="statTodayBar" style="width:{{ stats.today.rate }}%;"></div>
+    </div>
+    <div class="stat-sub" id="statTodaySub">{{ stats.today.completed }} of {{ stats.today.total }} tasks completed</div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-top">
+      <div class="stat-label">Weekly Progress</div>
+      <span class="stat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+      </span>
+    </div>
+    <div class="stat-value" id="statWeekRate">{{ stats.this_week.rate }}%</div>
+    <div class="stat-sub" id="statWeekSub">
+      {% if stats.week_delta >= 0 %}+{% endif %}{{ stats.week_delta }}% vs last week ({{ stats.prev_week.rate }}%)
+    </div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-top">
+      <div class="stat-label">Active Streak</div>
+      <span class="stat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+      </span>
+    </div>
+    <div class="stat-value" id="statStreak">{{ stats.streak }} Day{% if stats.streak != 1 %}s{% endif %}</div>
+    <div class="stat-sub" id="statTotalCompleted">{{ stats.total_completed }} total tasks completed</div>
+  </div>
+
+  <div class="card stat-card">
+    <div class="stat-top">
+      <div class="stat-label">Saved AI Memories</div>
+      <span class="stat-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54z"/></svg>
+      </span>
+    </div>
+    <div class="stat-value">{{ memory_count }}</div>
+    <div class="stat-sub">Personalizing every reply & plan</div>
+  </div>
+</section>
+
+<div class="card context-strip">
+  <div class="context-strip-items">
+    <div><span class="context-label">Goal:</span> {{ (user.goals or 'Not set')[:65] }}{% if user.goals and user.goals|length > 65 %}...{% endif %}</div>
+    <div><span class="context-label">Routine:</span> {{ (user.daily_routine or 'Flexible')[:55] }}{% if user.daily_routine and user.daily_routine|length > 55 %}...{% endif %}</div>
+    <div><span class="context-label">Focus Budget:</span> {{ user.available_hours }}h/day</div>
+  </div>
+  <a href="{{ url_for('settings_page') }}" class="btn btn-secondary btn-sm">Edit Profile</a>
+</div>
+
+<div class="dashboard-grid">
+  <!-- Left Column -->
+  <div class="stack-col">
+    <!-- Today's Personalized Plan -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+          Today's Personalized Plan
+        </div>
+        <a href="{{ url_for('planner_page') }}" class="btn btn-ghost btn-sm">Open Planner →</a>
+      </div>
+
+      <div class="task-list" id="dashboardTaskList">
+        {% if today_tasks %}
+          {% for task in today_tasks %}
+            <div class="task-item {% if task.status == 'completed' %}completed{% endif %}" data-task-id="{{ task.id }}">
+              <div class="task-left">
+                <button type="button" class="task-check js-toggle-task" data-id="{{ task.id }}" data-status="{{ task.status }}" aria-label="Toggle task completion">
+                  {% if task.status == 'completed' %}
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                  {% endif %}
+                </button>
+                <div>
+                  <div class="task-title">{{ task.title }}</div>
+                  <div class="task-meta">
+                    <span>{{ task.time_slot }}</span>
+                    <span>• {{ task.duration_mins }}m</span>
+                    <span class="badge badge-{{ task.priority }}">{{ task.priority }}</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p style="color:var(--text-secondary);font-size:0.9rem;">No tasks scheduled for today yet. Click <strong>Smart Plan Today</strong> above!</p>
+        {% endif %}
+      </div>
+    </section>
+
+    <!-- Weekly Progress Chart -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+          Weekly Progress Overview
+        </div>
+        <a href="{{ url_for('progress_page') }}" class="btn btn-ghost btn-sm">Full Analytics →</a>
+      </div>
+      <div class="chart-wrap">
+        <canvas id="weeklyProgressChart"></canvas>
+      </div>
+    </section>
+
+    <!-- Quick AI Assistant Chat Section -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          Quick AI Assistant
+        </div>
+        <span class="badge badge-{{ ai_status.mode }}">
+          {% if ai_status.mode == 'live' %}{{ ai_status.provider }}{% else %}Demo Mode{% endif %}
+        </span>
+      </div>
+
+      <div id="dashChatHistory" style="display:flex;flex-direction:column;gap:10px;max-height:220px;overflow-y:auto;margin-bottom:14px;">
+        {% for msg in chat_history[-3:] %}
+          <div class="chat-bubble {{ msg.role }}" style="max-width:92%;padding:10px 14px;font-size:0.86rem;">
+            {{ msg.content | format_chat }}
+          </div>
+        {% endfor %}
+      </div>
+
+      <form id="dashChatForm" class="chat-form">
+        <input class="form-control" id="dashChatInput" type="text" placeholder="Ask StudyMate-AI anything based on your memories..." required />
+        <button type="submit" class="btn btn-primary">Send</button>
+      </form>
+    </section>
+  </div>
+
+  <!-- Right Column -->
+  <div class="stack-col">
+    <!-- Proactive Smart Suggestions -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M15.09 14c.18-.98.65-1.74 1.41-2.5A4.65 4.65 0 0 0 18 8 6 6 0 0 0 6 8c0 1 .23 2.23 1.5 3.5A4.61 4.61 0 0 1 8.91 14"/></svg>
+          Smart Suggestions
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        {% for item in insights.suggestions %}
+          <div class="suggestion-item">
+            <h4>{{ item.title }}</h4>
+            <p>{{ item.message }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Memory Overview -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+          Memory Overview
+        </div>
+        <a href="{{ url_for('memory_page') }}" class="btn btn-ghost btn-sm">Manage ({{ memory_count }}) →</a>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        {% for mem in memories %}
+          <div style="padding:10px 12px;border-radius:10px;background:rgba(15,23,42,0.7);border:1px solid var(--border-subtle);">
+            <span class="badge badge-{{ mem.category }}" style="margin-bottom:6px;">{{ mem.category }}</span>
+            <p style="font-size:0.85rem;color:var(--text-primary);">{{ mem.content }}</p>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <!-- Recent Activities -->
+    <section class="card">
+      <div class="card-header">
+        <div class="card-title">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Recent Activities
+        </div>
+      </div>
+      <div>
+        {% for act in activities %}
+          <div class="activity-item">
+            <span>{{ act.description }}</span>
+            <span style="color:var(--text-muted);white-space:nowrap;font-size:0.76rem;">{{ act.created_at[11:16] }}</span>
+          </div>
+        {% else %}
+          <p style="color:var(--text-secondary);font-size:0.86rem;">No activity recorded yet.</p>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.PERSONA_DAILY_SERIES = {{ stats.daily_series | tojson }};
+  window.PERSONA_STATS = {{ stats | tojson }};
+</script>
+{% endblock %}

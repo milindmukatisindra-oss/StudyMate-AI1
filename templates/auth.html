@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="{{ csrf_token() }}" />
+  <title>StudyMate-AI – Sign In or Register</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <div class="auth-wrapper">
+    <div class="auth-container">
+      <section class="auth-hero">
+        <div>
+          <div class="brand" style="border:none;padding:0;margin-bottom:24px;">
+            <div class="brand-icon">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M12 2a4 4 0 0 1 4 4v1a3 3 0 0 1 3 3v1a2 2 0 0 1 2 2v1a4 4 0 0 1-4 4h-1l-4 4-4-4H7a4 4 0 0 1-4-4v-1a2 2 0 0 1 2-2v-1a3 3 0 0 1 3-3V6a4 4 0 0 1 4-4z"/></svg>
+            </div>
+            <div class="brand-text">
+              <h1>StudyMate-AI</h1>
+              <span>Your Personal Assistant Agent</span>
+            </div>
+          </div>
+
+          <h2 style="font-size:1.75rem;line-height:1.25;margin-bottom:14px;">
+            An AI assistant that actually remembers you.
+          </h2>
+          <p style="color:var(--text-secondary);font-size:0.95rem;">
+            Unlike generic chatbots, StudyMate-AI stores your goals, preferences, habits, and progress in persistent memory to craft adaptive plans and tailored guidance.
+          </p>
+        </div>
+
+        <div>
+          <p style="font-size:0.8rem;color:var(--text-secondary);text-transform:uppercase;letter-spacing:0.06em;">
+            Instant Demo Personas (Test Different Personalizations)
+          </p>
+          <div class="demo-cards">
+            <a href="{{ url_for('demo_login', persona='alex') }}" class="demo-btn">
+              <strong>Alex Rivera</strong>
+              <span>Dev & Fitness • Morning Deep Work</span>
+            </a>
+            <a href="{{ url_for('demo_login', persona='maya') }}" class="demo-btn">
+              <strong>Maya Chen</strong>
+              <span>Med Student • Visual Study & Art</span>
+            </a>
+          </div>
+        </div>
+      </section>
+
+      <section class="auth-form-panel">
+        <div style="display:flex;gap:10px;margin-bottom:22px;">
+          <a href="{{ url_for('login') }}" class="btn {% if mode == 'login' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">Sign In</a>
+          <a href="{{ url_for('register') }}" class="btn {% if mode == 'register' %}btn-primary{% else %}btn-secondary{% endif %} btn-sm">Create Account</a>
+        </div>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% if messages %}
+            {% for category, msg in messages %}
+              <div class="flash-banner {{ category }}">{{ msg }}</div>
+            {% endfor %}
+          {% endif %}
+        {% endwith %}
+
+        {% if mode == 'register' %}
+          <h3 style="font-size:1.3rem;margin-bottom:6px;">Create your StudyMate-AI account</h3>
+          <p style="color:var(--text-secondary);font-size:0.87rem;margin-bottom:20px;">Set up your personalized memory & daily planner.</p>
+          <form method="POST" action="{{ url_for('register') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <div class="form-group">
+              <label for="name">Full Name</label>
+              <input class="form-control" id="name" name="name" type="text" placeholder="Jordan Taylor" required />
+            </div>
+            <div class="form-group">
+              <label for="email">Email Address</label>
+              <input class="form-control" id="email" name="email" type="email" placeholder="jordan@example.com" required />
+            </div>
+            <div class="form-group">
+              <label for="password">Password (min 6 characters)</label>
+              <input class="form-control" id="password" name="password" type="password" minlength="6" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Continue to Onboarding</button>
+          </form>
+        {% else %}
+          <h3 style="font-size:1.3rem;margin-bottom:6px;">Welcome back</h3>
+          <p style="color:var(--text-secondary);font-size:0.87rem;margin-bottom:20px;">Sign in to access your memories, planner, and AI chat.</p>
+          <form method="POST" action="{{ url_for('login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+            <div class="form-group">
+              <label for="email">Email Address</label>
+              <input class="form-control" id="email" name="email" type="email" placeholder="alex@persona.ai" required />
+            </div>
+            <div class="form-group">
+              <label for="password">Password</label>
+              <input class="form-control" id="password" name="password" type="password" placeholder="••••••••" required />
+            </div>
+            <button type="submit" class="btn btn-primary" style="width:100%;margin-top:6px;">Sign In</button>
+          </form>
+          <p style="margin-top:16px;font-size:0.82rem;color:var(--text-muted);">
+            Demo credentials: <code>alex@persona.ai</code> or <code>maya@persona.ai</code> (password: <code>demo1234</code>).
+          </p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+</body>
+</html>

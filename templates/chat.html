@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}AI Assistant Chat – StudyMate-AI{% endblock %}
+
+{% block header %}
+  <h2>AI Assistant Chat</h2>
+  <p>Context-aware guidance backed by your SQLite long-term memory & daily progress.</p>
+{% endblock %}
+
+{% block header_actions %}
+  <button type="button" class="btn btn-secondary btn-sm" id="clearChatBtn">Clear Chat History</button>
+{% endblock %}
+
+{% block content %}
+<div class="chat-layout">
+  <section class="card chat-box">
+    <div class="chat-header-bar">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <div class="user-avatar" style="width:32px;height:32px;font-size:0.8rem;">AI</div>
+        <div>
+          <strong style="font-size:0.95rem;">StudyMate-AI Agent</strong>
+          <div style="font-size:0.75rem;color:var(--text-secondary);">Personalized for {{ user.name }}</div>
+        </div>
+      </div>
+      <span class="badge badge-{{ ai_status.mode }}">
+        {% if ai_status.mode == 'live' %}Live: {{ ai_status.provider }}{% else %}Demo Mode (No API Key){% endif %}
+      </span>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      {% for msg in messages %}
+        <div class="chat-bubble {{ msg.role }}">
+          <div class="chat-text">{{ msg.content | format_chat }}</div>
+          {% if msg.role == 'assistant' and msg.used_memories %}
+            <div class="used-memories">
+              {% for m in msg.used_memories %}
+                <span class="memory-chip" title="{{ m.content }}">Used {{ m.category }}: {{ m.content[:42] }}{% if m.content|length > 42 %}...{% endif %}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      {% else %}
+        <div class="chat-bubble assistant">
+          Hi {{ user.name.split()[0] }}! Ask me what to focus on today, how your progress compares to last week, or tell me a new goal or preference to remember.
+        </div>
+      {% endfor %}
+    </div>
+
+    <div class="chat-input-bar">
+      <div class="prompt-chips">
+        <button type="button" class="prompt-chip js-prompt-chip">What should I focus on next today?</button>
+        <button type="button" class="prompt-chip js-prompt-chip">How is my progress this week?</button>
+        <button type="button" class="prompt-chip js-prompt-chip">What do you remember about me?</button>
+        <button type="button" class="prompt-chip js-prompt-chip">I'm feeling a bit low energy today</button>
+      </div>
+      <form id="chatForm" class="chat-form">
+        <input class="form-control" id="chatInput" type="text" placeholder="Type a message or say 'Remember that I prefer...'" autocomplete="off" required />
+        <button type="button" class="voice-icon-btn" id="voiceInputBtn" aria-label="Start voice input" title="Use voice input">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 19v3M8 22h8"/></svg>
+        </button>
+        <button type="submit" class="btn btn-primary" id="chatSendBtn">Send</button>
+      </form>
+      <div class="voice-toolbar" aria-live="polite">
+        <div class="voice-state" id="voiceState">
+          <span class="voice-state-dot"></span>
+          <span id="voiceStateText">Voice ready</span>
+          <span class="voice-wave" id="voiceWave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <div class="voice-actions">
+          <label class="voice-toggle"><input type="checkbox" id="voiceOutputToggle" /> Speak responses</label>
+          <select class="voice-select" id="voiceSelect" aria-label="Voice selection" disabled>
+            <option value="">System voice</option>
+          </select>
+          <button type="button" class="voice-control" id="voicePlayBtn" title="Play latest response" disabled>Play</button>
+          <button type="button" class="voice-control" id="voicePauseBtn" title="Pause or resume speech" disabled>Pause</button>
+          <button type="button" class="voice-control" id="voiceStopBtn" title="Stop speech" disabled>Stop</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <aside class="card" style="overflow-y:auto;">
+    <div class="card-header">
+      <div class="card-title">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 4.44-2.54z"/></svg>
+        Active Context
+      </div>
+    </div>
+    <p style="font-size:0.82rem;color:var(--text-secondary);margin-bottom:14px;">
+      StudyMate-AI retrieves relevant memories below for each reply and never stores sensitive personal info without your permission.
+    </p>
+    <div id="chatContextMemories" style="display:flex;flex-direction:column;gap:10px;">
+      {% for m in memories %}
+        <div style="padding:10px;border-radius:10px;background:rgba(15,23,42,0.72);border:1px solid var(--border-subtle);">
+          <span class="badge badge-{{ m.category }}" style="margin-bottom:4px;">{{ m.category }}</span>
+          <div style="font-size:0.82rem;">{{ m.content }}</div>
+        </div>
+      {% endfor %}
+    </div>
+    <a href="{{ url_for('memory_page') }}" class="btn btn-secondary btn-sm" style="width:100%;margin-top:14px;">Edit Memories</a>
+  </aside>
+</div>
+
+<!-- Permission Modal for Sensitive Info -->
+<div class="modal-backdrop" id="sensitivePermissionModal">
+  <div class="modal-card">
+    <h3 style="margin-bottom:8px;">Privacy Permission Required</h3>
+    <p style="font-size:0.9rem;color:var(--text-secondary);margin-bottom:12px;" id="sensitiveReasonText"></p>
+    <p style="font-size:0.86rem;background:rgba(244,63,94,0.12);border:1px solid rgba(244,63,94,0.3);padding:10px;border-radius:10px;margin-bottom:18px;" id="sensitiveContentPreview"></p>
+    <div style="display:flex;justify-content:flex-end;gap:10px;">
+      <button type="button" class="btn btn-secondary" id="denySensitiveBtn">Do Not Save</button>
+      <button type="button" class="btn btn-primary" id="allowSensitiveBtn">Save With My Permission</button>
+    </div>
+  </div>
+</div>
+{% endblock %}

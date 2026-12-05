@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}Onboarding & Profile Setup – StudyMate-AI{% endblock %}
+
+{% block header %}
+  <h2>Personalize StudyMate-AI</h2>
+  <p>Tell your assistant who you are so every plan and answer adapts to you.</p>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="max-width:780px;">
+  <div class="card-header">
+    <div class="card-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Onboarding & Profile Setup
+    </div>
+    <span class="badge badge-goal">Step 1 of 1</span>
+  </div>
+
+  <form method="POST" action="{{ url_for('onboarding') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
+    <div class="form-row">
+      <div class="form-group">
+        <label for="name">Your Name</label>
+        <input class="form-control" id="name" name="name" value="{{ user.name }}" required />
+      </div>
+      <div class="form-group">
+        <label for="age_range">Age Range</label>
+        <select class="form-control" id="age_range" name="age_range">
+          {% for r in ['18-24', '25-34', '35-44', '45-54', '55+'] %}
+            <option value="{{ r }}" {% if user.age_range == r %}selected{% endif %}>{{ r }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label for="interests">Interests & Hobbies (comma-separated)</label>
+      <input class="form-control" id="interests" name="interests" value="{{ user.interests }}" placeholder="e.g., AI Engineering, Running, Photography, Reading" required />
+    </div>
+
+    <div class="form-group">
+      <label for="goals">Top Personal & Professional Goals</label>
+      <textarea class="form-control" id="goals" name="goals" placeholder="e.g., Build portfolio project in 4 weeks, Exercise 3x/week, Read 15 pages daily" required>{{ user.goals }}</textarea>
+    </div>
+
+    <div class="form-group">
+      <label for="preferences">Communication & Learning Preferences</label>
+      <input class="form-control" id="preferences" name="preferences" value="{{ user.preferences }}" placeholder="e.g., Concise bullet points, morning reminders, Pomodoro 50/10" />
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="daily_routine">Typical Daily Routine</label>
+        <input class="form-control" id="daily_routine" name="daily_routine" value="{{ user.daily_routine }}" placeholder="e.g., Wake 7 AM, Focus 8-12 PM, Workout 6 PM" />
+      </div>
+      <div class="form-group">
+        <label for="available_hours">Available Focus Hours / Day</label>
+        <input class="form-control" id="available_hours" name="available_hours" type="number" step="0.5" min="1" max="14" value="{{ user.available_hours or 4.0 }}" />
+      </div>
+    </div>
+
+    <div class="form-group" style="flex-direction:row;align-items:center;gap:10px;margin-top:6px;">
+      <input type="checkbox" id="allow_auto_memory" name="allow_auto_memory" {% if user.allow_auto_memory %}checked{% endif %} style="width:17px;height:17px;accent-color:var(--purple);" />
+      <label for="allow_auto_memory" style="margin:0;color:var(--text-primary);">
+        Allow StudyMate-AI to remember non-sensitive goals and habits from chats (sensitive data always requires explicit permission)
+      </label>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:20px;">
+      <button type="submit" class="btn btn-primary">Save Profile & Build My Plan</button>
+      <a href="{{ url_for('dashboard') }}" class="btn btn-secondary">Back to Dashboard</a>
+    </div>
+  </form>
+</div>
+{% endblock %}

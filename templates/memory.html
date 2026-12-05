@@ -1,0 +1,102 @@
+{% extends "base.html" %}
+{% block title %}My Memory – StudyMate-AI{% endblock %}
+
+{% block header %}
+  <h2>My Memory Dashboard</h2>
+  <p>View, filter, edit, or delete what StudyMate-AI remembers about you in SQLite.</p>
+{% endblock %}
+
+{% block header_actions %}
+  <button type="button" class="btn btn-primary" id="openAddMemoryBtn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    Add Memory
+  </button>
+{% endblock %}
+
+{% block content %}
+<div class="card" style="margin-bottom:20px;">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;">
+    <div class="filter-tabs" id="memoryFilterTabs">
+      <button type="button" class="filter-tab active" data-cat="all">All ({{ counts.all }})</button>
+      <button type="button" class="filter-tab" data-cat="goal">Goals ({{ counts.goal }})</button>
+      <button type="button" class="filter-tab" data-cat="preference">Preferences ({{ counts.preference }})</button>
+      <button type="button" class="filter-tab" data-cat="habit">Habits ({{ counts.habit }})</button>
+      <button type="button" class="filter-tab" data-cat="progress">Progress ({{ counts.progress }})</button>
+      <button type="button" class="filter-tab" data-cat="context">Context ({{ counts.context }})</button>
+    </div>
+    <input type="search" id="memorySearchInput" class="form-control" style="max-width:260px;" placeholder="Search saved memories..." />
+  </div>
+  <p style="font-size:0.8rem;color:var(--text-secondary);margin-top:12px;">
+    Privacy Shield Active: Sensitive personal details (IDs, financial numbers, passwords, medical records) are blocked from automatic saving unless you grant explicit permission.
+  </p>
+</div>
+
+<div class="memory-grid" id="memoryGrid">
+  {% for mem in memories %}
+    <article class="card memory-card" data-id="{{ mem.id }}" data-category="{{ mem.category }}">
+      <div>
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+          <span class="badge badge-{{ mem.category }}">{{ mem.category }}</span>
+          <span style="font-size:0.75rem;color:var(--text-muted);">Importance: {{ mem.importance }}/5 • {{ mem.source }}</span>
+        </div>
+        <p class="memory-content">{{ mem.content }}</p>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;padding-top:10px;border-top:1px solid var(--border-subtle);">
+        <span style="font-size:0.74rem;color:var(--text-muted);">{{ mem.updated_at[:10] }}</span>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-secondary btn-sm js-edit-memory"
+            data-id="{{ mem.id }}"
+            data-category="{{ mem.category }}"
+            data-importance="{{ mem.importance }}"
+            data-content="{{ mem.content }}">Edit</button>
+          <button type="button" class="btn btn-danger btn-sm js-delete-memory" data-id="{{ mem.id }}">Delete</button>
+        </div>
+      </div>
+    </article>
+  {% else %}
+    <div class="card">
+      <p style="color:var(--text-secondary);">No memories saved yet. Add one or chat with StudyMate-AI!</p>
+    </div>
+  {% endfor %}
+</div>
+
+<!-- Add / Edit Memory Modal -->
+<div class="modal-backdrop" id="memoryModal">
+  <div class="modal-card">
+    <h3 id="memoryModalTitle" style="margin-bottom:16px;">Add New Memory</h3>
+    <form id="memoryForm">
+      <input type="hidden" id="memoryIdField" />
+      <div class="form-row">
+        <div class="form-group">
+          <label for="memoryCategoryField">Category</label>
+          <select id="memoryCategoryField" class="form-control">
+            <option value="goal">Goal</option>
+            <option value="preference">Preference</option>
+            <option value="habit">Habit</option>
+            <option value="progress">Progress</option>
+            <option value="context">Context</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="memoryImportanceField">Importance (1–5)</label>
+          <select id="memoryImportanceField" class="form-control">
+            <option value="5">5 – Critical</option>
+            <option value="4">4 – High</option>
+            <option value="3" selected>3 – Normal</option>
+            <option value="2">2 – Low</option>
+            <option value="1">1 – Optional</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label for="memoryContentField">Memory Content</label>
+        <textarea id="memoryContentField" class="form-control" placeholder="e.g., I work best on deep coding tasks before 11 AM." required></textarea>
+      </div>
+      <div style="display:flex;justify-content:flex-end;gap:10px;">
+        <button type="button" class="btn btn-secondary" id="closeMemoryModalBtn">Cancel</button>
+        <button type="submit" class="btn btn-primary">Save Memory</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>StudyMate-AI – Your Personal Assistant Agent</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+
+<body class="landing-page">
+  <main class="landing-shell">
+    <nav class="landing-nav">
+      <a class="landing-brand" href="{{ url_for('index') }}">
+        <span class="landing-brand-mark">✦</span>
+        <span>StudyMate-AI</span>
+      </a>
+      <div class="landing-nav-actions">
+        <a href="{{ url_for('login') }}" class="btn btn-ghost btn-sm">Sign in</a>
+        <a href="{{ url_for('register') }}" class="btn btn-primary btn-sm">Get started</a>
+      </div>
+    </nav>
+
+    <section class="landing-hero">
+      <div class="landing-copy">
+        <span class="landing-kicker">YOUR PERSONAL ASSISTANT AGENT</span>
+        <h1>AI that remembers what matters to <span>you.</span></h1>
+        <p>StudyMate-AI turns your goals, routines, preferences, and progress into a calm, personalized plan for every day.
+        </p>
+        <button id="mic-btn" type="button">🎤</button>
+
+        <button id="send-btn" type="button">Send</button>
+
+        <button id="voice-toggle" type="button">
+          🔊 Enable AI Voice
+        </button>
+        <div class="landing-actions">
+          <a href="{{ url_for('register') }}" class="btn btn-primary">Create your persona <span>→</span></a>
+          <a href="{{ url_for('demo_login', persona='alex') }}" class="landing-demo-link">Explore the demo</a>
+        </div>
+        <div class="landing-trust"><span class="landing-status-dot"></span> SQLite memory · Demo mode ready ·
+          Privacy-first controls</div>
+      </div>
+
+      <div class="landing-preview card">
+        <div class="preview-glow"></div>
+        <div class="preview-topline"><span>StudyMate-AI Agent</span><span class="preview-online"><i></i> Online</span>
+        </div>
+        <div class="preview-message preview-assistant">Good morning, Alex. Your peak focus window is ready. Let’s move
+          the SaaS MVP forward with one clear win.</div>
+        <div class="preview-task"><span class="preview-check">✓</span><span><strong>Deep work
+              block</strong><small>Finalize onboarding flow · 50 min</small></span><b>Now</b></div>
+        <div class="preview-task preview-muted"><span class="preview-circle"></span><span><strong>Strength
+              training</strong><small>Scheduled for your 5:30 PM routine</small></span><b>Later</b></div>
+        <div class="preview-memory"><span>✦</span> Using 4 relevant memories to personalize your plan</div>
+      </div>
+    </section>
+
+    <section class="landing-features">
+      <div><span class="landing-feature-icon">◈</span>
+        <h3>Remembered context</h3>
+        <p>Your goals and preferences stay useful across every conversation.</p>
+      </div>
+      <div><span class="landing-feature-icon">◷</span>
+        <h3>Adaptive planning</h3>
+        <p>Daily schedules adjust to your time, habits, and actual progress.</p>
+      </div>
+      <div><span class="landing-feature-icon">↗</span>
+        <h3>Visible momentum</h3>
+        <p>Simple analytics turn completed tasks into meaningful next steps.</p>
+      </div>
+    </section>
+  </main>
+</body>
+
+</html>
