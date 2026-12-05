@@ -80,12 +80,21 @@ export ENVIRONMENT=production
 export SECRET_KEY="$(python -c 'import secrets; print(secrets.token_urlsafe(48))')"
 export DATABASE_PATH=/secure/path/studymate-ai.db
 export RATELIMIT_STORAGE_URI=redis://:password@localhost:6379/0
-gunicorn --bind 0.0.0.0:8000 wsgi:app
+gunicorn --bind 0.0.0.0:$PORT backend.wsgi:app
 ```
 
 Production startup fails if `SECRET_KEY` is missing or shorter than 32 characters. Use Redis (or another shared backend) for rate-limit storage when running more than one application process. Gunicorn is installed on supported Unix-like deployment environments; Windows local development should continue using `python app.py`.
 
 ## Demo Accounts
+
+### Backend and frontend layout
+
+The application implementation is separated into two folders:
+
+- `backend/` contains Flask routes, configuration, SQLite operations, AI logic, and the WSGI entry point.
+- `frontend/` contains Jinja templates, CSS, JavaScript, and Chart.js assets.
+
+The root `app.py`, `wsgi.py`, and compatibility modules remain as small entry points so existing commands and integrations continue to work.
 
 You can register your own account or click a one-click demo persona on the Login page to compare how StudyMate-AI adapts to different users:
 

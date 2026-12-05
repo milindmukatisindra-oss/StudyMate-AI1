@@ -1,5 +1,6 @@
 from datetime import date
 import sqlite3
+from pathlib import Path
 
 from app import app
 import database as db
@@ -8,6 +9,7 @@ from config import Config
 
 PRIMARY_EMAIL = "integration.primary@example.com"
 OTHER_EMAIL = "integration.other@example.com"
+PROJECT_ROOT = Path(__file__).resolve().parent
 
 
 def cleanup():
@@ -134,8 +136,8 @@ def run():
         check("cross-user memory isolation", other.delete(f"/api/memories/{memory_id}").status_code == 404)
         check("export excludes password", "password_hash" not in primary.get("/api/export").get_data(as_text=True))
 
-        css = open("static/css/style.css", encoding="utf-8").read()
-        chart_js = open("static/js/charts.js", encoding="utf-8").read()
+        css = (PROJECT_ROOT / "frontend" / "static" / "css" / "style.css").read_text(encoding="utf-8")
+        chart_js = (PROJECT_ROOT / "frontend" / "static" / "js" / "charts.js").read_text(encoding="utf-8")
         check("responsive breakpoints", all(
             f"@media (max-width: {width}px)" in css for width in (1120, 820, 520)
         ))

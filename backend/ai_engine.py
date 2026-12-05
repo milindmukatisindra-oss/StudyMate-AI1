@@ -2,7 +2,7 @@ import json
 import re
 from datetime import date
 import requests
-from config import Config
+from backend.config import Config
 
 STOP_WORDS = {
     "the", "a", "an", "is", "are", "was", "were", "to", "of", "and", "or",
